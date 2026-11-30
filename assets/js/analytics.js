@@ -50,9 +50,9 @@
 
   // Convite do WhatsApp -> slug do grupo (mesmos links de grupos-data.js).
   var GRUPO_POR_CONVITE = {
-    EAN1D7qKG3m5iFAmh7Hr3F: "imaginario",
-    Dq5cuiWi5vYAQrXq5c2DuW: "educacao",
-    KFFiBvHSKVjKUrQmz0ZNwl: "lar",
+    EjUfLIQ28tu4oxv8qjneMG: "imaginario",
+    IZdB93eXgdR0lBcxHOlG6S: "educacao",
+    F82bW3n99859YijrreDvhu: "lar",
     C84J6GtX87t6a0HFp2x5EX: "bebes"
   };
 
