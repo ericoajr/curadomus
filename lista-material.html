@@ -63,16 +63,22 @@
   .progresso > span { display: block; height: 100%; background: var(--accent); transition: width .3s; }
   .item-check:checked + label .item-nome { text-decoration: line-through; color: var(--muted-ink); }
 
-  /* Fileira de produtos abaixo de cada item: rolagem lateral no celular, 4 colunas no desktop. */
-  .item-produtos { display: grid; grid-auto-flow: column; grid-auto-columns: 46%; gap: 12px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; }
+  /* Fileira de produtos abaixo de cada item: rolagem lateral no celular, 4 colunas no desktop.
+     Card de 40% deixa o 3º aparecendo pela metade, sinal de que a fileira continua. */
+  .item-produtos { display: grid; grid-auto-flow: column; grid-auto-columns: 40%; gap: 12px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; }
   .item-produtos::-webkit-scrollbar { display: none; }
-  @media (min-width: 640px) { .item-produtos { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible; } }
+  .deslize { margin-top: 12px; font-size: 11px; font-weight: 600; color: var(--muted-ink); }
+  .deslize + .item-produtos { margin-top: 6px; }
+  @media (min-width: 640px) {
+    .item-produtos { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible; }
+    .deslize { display: none; }
+  }
   .produto-mini { border: 1px solid var(--border); background: var(--card); }
   .produto-mini:hover { box-shadow: 0 10px 30px -12px rgba(30,25,20,0.18); }
   .produto-mini h4 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
   @media print {
-    .cd-menu, footer, #acoes, .item-produtos { display: none !important; }
+    .cd-menu, footer, #acoes, .item-produtos, .deslize { display: none !important; }
     html, body { background: #fff; }
     .shadow-soft { box-shadow: none !important; }
   }
@@ -280,6 +286,7 @@ function renderLista(lista) {
               </label>
               <span class="shrink-0 text-right text-xs font-semibold" style="color:var(--primary-deep)">${quantidade(item.quantidade)}</span>
             </div>
+            ${produtos.length > 2 ? `<p class="deslize">${produtos.length} opções · deslize →</p>` : ""}
             ${produtos.length ? `<div class="item-produtos mt-3 sm:pl-7">${produtos.map(cardProduto).join("")}</div>` : ""}
           </li>`;
         }).join("")}
