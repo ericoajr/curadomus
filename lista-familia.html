@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Lista da família — Material Escolar — Cura Domus</title>
-<meta name="description" content="Junte as listas de material escolar de todos os seus filhos numa lista só, com os itens somados e o total no menor preço." />
+<meta name="description" content="Junte as listas de material escolar de todos os seus filhos numa lista só, com os itens repetidos somados." />
 <link rel="icon" type="image/png" href="images/curadomus_logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -83,7 +83,6 @@
   .turma-op:hover { border-color: var(--accent); }
   .turma-op.ativa { background: var(--primary); border-color: var(--primary); color: #fff; }
   .seg-titulo { font-size: .68rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--muted-ink); margin: 18px 0 8px; }
-  .total-box { border: 1px solid var(--border); background: var(--cream-deep); }
   .turmas-do-item { display: inline-block; margin-top: 3px; font-size: 10.5px; font-weight: 600; color: var(--primary); }
 
   @media print {
@@ -108,7 +107,7 @@
     <h1 class="text-serif mt-2 text-3xl sm:text-5xl font-medium leading-tight text-primary">Lista da família</h1>
     <p class="mt-3 text-base leading-relaxed" style="color:var(--muted-ink)">
       Tem mais de um filho na escola? Marque a turma de cada um e veja numa lista só tudo o que precisa comprar,
-      com os itens repetidos somados e o total estimado no menor preço.
+      com os itens repetidos somados.
     </p>
   </header>
 
@@ -137,13 +136,8 @@
         </div>
       </div>
 
-      <div class="total-box mt-4 rounded-xl p-4">
-        <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-primary">Falta comprar, no menor preço de hoje</p>
-        <p class="mt-1"><strong id="total" class="text-serif text-3xl text-primary"></strong></p>
-        <p id="totalNota" class="mt-1 text-[11px] leading-relaxed" style="color:var(--muted-ink)"></p>
-      </div>
 
-      <p class="mt-3 text-[11px]" style="color:var(--muted-ink)">Marque o que você já tem ou já comprou: sai do total. As marcações ficam salvas neste aparelho.</p>
+      <p class="mt-3 text-[11px]" style="color:var(--muted-ink)">Marque o que você já tem ou já comprou. As marcações ficam salvas neste aparelho.</p>
 
       <div id="grupos" class="mt-6 space-y-10"></div>
     </section>
@@ -181,15 +175,6 @@ function urlSegura(v) {
     const url = new URL(v || "", location.href);
     return /^https?:$/.test(url.protocol) ? escapeHTML(url.href) : "#";
   } catch (e) { return "#"; }
-}
-
-function preco(texto) {
-  const n = parseFloat(String(texto || "").replace(/\./g, "").replace(",", "."));
-  return Number.isFinite(n) ? n : null;
-}
-
-function reais(n) {
-  return n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
 
 // Mesmo card compacto de lista-material.html (o analytics.js lê o <article>/<h4>).
@@ -264,19 +249,6 @@ function juntar(selecionadas) {
   return [...mapa.values()];
 }
 
-// Kit, pacote ou caixa já traz várias unidades: conta uma vez, não quantidade × kit
-// (senão "3 rolos de crepom" vira 3 kits de 10).
-const PACOTE = /\b(kit|pacote|pct|caixa|cx|bloco|conjunto|jogo|c\/\s*\d+|com\s+\d+|\d+\s*(unidades|unid|un|rolos|folhas|fls|placas|pe[çc]as))\b/i;
-
-function custo(item) {
-  const precos = (item.produtos || []).map(p => preco(p.precoPromocao)).filter(n => n != null);
-  if (!precos.length) return null;
-  const menor = Math.min(...precos);
-  const barato = item.produtos.find(p => preco(p.precoPromocao) === menor);
-  const vezes = PACOTE.test(barato.titulo || "") ? 1 : (item.quantidade || 1);
-  return menor * vezes;
-}
-
 // ---------- Render ----------
 function separarTurma(titulo) {
   const m = (titulo || "").match(/^(.*?)\s*\(([^)]+)\)\s*$/);
@@ -345,37 +317,29 @@ function renderResultado() {
       </ul>
     </section>`).join("");
 
-  atualizarTotais(itens);
+  atualizarProgresso(itens);
   el("grupos").onchange = (e) => {
     const cb = e.target.closest(".item-check");
     if (!cb) return;
     cb.checked ? marcados.add(cb.dataset.chave) : marcados.delete(cb.dataset.chave);
     gravar(CHAVE_MARCADOS, [...marcados]);
-    atualizarTotais(itens);
+    atualizarProgresso(itens);
   };
   el("btnLimpar").onclick = () => {
     itens.forEach(i => marcados.delete(i.chave));
     gravar(CHAVE_MARCADOS, [...marcados]);
     el("grupos").querySelectorAll(".item-check").forEach(cb => { cb.checked = false; });
-    atualizarTotais(itens);
+    atualizarProgresso(itens);
   };
 }
 
-function atualizarTotais(itens) {
+function atualizarProgresso(itens) {
   const faltam = itens.filter(i => !marcados.has(i.chave));
   const feitos = itens.length - faltam.length;
   el("barra").style.width = (itens.length ? Math.round(feitos / itens.length * 100) : 0) + "%";
   el("progressoTexto").textContent = feitos === itens.length
     ? "Tudo separado! ✓"
     : `${feitos} de ${itens.length} itens separados`;
-
-  let soma = 0, semPreco = 0;
-  faltam.forEach(i => { const c = custo(i); c == null ? semPreco++ : soma += c; });
-  el("total").textContent = faltam.length ? "≈ " + reais(soma) : "Nada a comprar ✓";
-  el("totalNota").textContent = [
-    semPreco ? `${semPreco} ${semPreco === 1 ? "item ainda sem oferta" : "itens ainda sem oferta"} no site, fora da conta.` : "",
-    "Estimativa com a oferta mais barata de cada item; kits e pacotes contam uma vez. Os preços mudam ao longo do dia.",
-  ].filter(Boolean).join(" ");
 }
 
 // ---------- Eventos ----------
