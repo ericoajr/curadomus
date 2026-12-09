@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Lista da família — Material Escolar — Cura Domus</title>
+<meta name="description" content="Junte as listas de material escolar de todos os seus filhos numa lista só, com os itens somados e o total no menor preço." />
+<link rel="icon" type="image/png" href="images/curadomus_logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600;700&display=swap" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          background: 'var(--background)',
+          foreground: 'var(--ink)',
+          card: 'var(--card)',
+          border: 'var(--border)',
+          muted: 'var(--muted)',
+          'muted-foreground': 'var(--muted-ink)',
+          primary: 'var(--primary)',
+          'primary-foreground': '#fff',
+          accent: 'var(--accent)',
+          destructive: 'var(--destructive)',
+        },
+        boxShadow: {
+          soft: '0 1px 2px rgba(30,25,20,0.04), 0 2px 8px rgba(30,25,20,0.04)',
+          card: '0 10px 30px -12px rgba(30,25,20,0.18)',
+        },
+        fontFamily: {
+          serif: ['"Cormorant Garamond"', 'serif'],
+          sans: ['Inter', 'system-ui', 'sans-serif'],
+        },
+      }
+    }
+  }
+</script>
+<style>
+  :root {
+    --background: #FBF7F1;
+    --cream-deep: #F3ECDF;
+    --card: #FFFFFF;
+    --ink: #2B241E;
+    --muted: #EFE7DA;
+    --muted-ink: #7A6E60;
+    --border: #E7DFD1;
+    --primary: #6E5334;
+    --primary-deep: #4E3A22;
+    --accent: #C9A96A;
+    --destructive: #B4441F;
+  }
+  html, body { background: var(--background); color: var(--ink); font-family: Inter, system-ui, sans-serif; }
+  .text-serif { font-family: "Cormorant Garamond", serif; letter-spacing: -0.01em; }
+  .text-primary { color: var(--primary); }
+  .bg-primary { background: var(--primary); }
+  .text-primary-foreground { color: #fff; }
+  .hidden { display: none !important; }
+
+  .progresso { height: 6px; border-radius: 999px; background: var(--muted); overflow: hidden; }
+  .progresso > span { display: block; height: 100%; background: var(--accent); transition: width .3s; }
+  .item-check:checked + label .item-nome { text-decoration: line-through; color: var(--muted-ink); }
+
+  /* Fileira de produtos abaixo de cada item: rolagem lateral no celular, 4 colunas no desktop.
+     Card de 40% deixa o 3º aparecendo pela metade, sinal de que a fileira continua. */
+  .item-produtos { display: grid; grid-auto-flow: column; grid-auto-columns: 40%; gap: 12px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; }
+  .item-produtos::-webkit-scrollbar { display: none; }
+  .deslize { margin-top: 12px; font-size: 11px; font-weight: 600; color: var(--muted-ink); }
+  .deslize + .item-produtos { margin-top: 6px; }
+  @media (min-width: 640px) {
+    .item-produtos { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible; }
+    .deslize { display: none; }
+  }
+  .produto-mini { border: 1px solid var(--border); background: var(--card); }
+  .produto-mini:hover { box-shadow: 0 10px 30px -12px rgba(30,25,20,0.18); }
+  .produto-mini h4 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  /* ---------- Lista da família ---------- */
+  .turma-op { display: inline-flex; align-items: center; gap: 6px; border: 1.5px solid var(--border); border-radius: 999px;
+    padding: 7px 14px; font-size: .82rem; font-weight: 600; color: var(--primary); background: var(--card);
+    cursor: pointer; user-select: none; transition: border-color .15s, background .15s; }
+  .turma-op:hover { border-color: var(--accent); }
+  .turma-op.ativa { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .seg-titulo { font-size: .68rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--muted-ink); margin: 18px 0 8px; }
+  .total-box { border: 1px solid var(--border); background: var(--cream-deep); }
+  .turmas-do-item { display: inline-block; margin-top: 3px; font-size: 10.5px; font-weight: 600; color: var(--primary); }
+
+  @media print {
+    .cd-menu, footer, #acoes, #escolha, #convite, .item-produtos, .deslize { display: none !important; }
+    html, body { background: #fff; }
+    .shadow-soft { box-shadow: none !important; }
+  }
+</style>
+<script src="/assets/js/analytics.js"></script>
+<script src="/assets/js/trava-leitura.js"></script>
+</head>
+<body>
+<div class="min-h-screen">
+
+  <div id="menu-principal"></div>
+  <script src="/assets/js/menu.js"></script>
+  <script src="/assets/js/oferta-card.js"></script>
+
+  <header class="mx-auto max-w-4xl px-6 pt-10 pb-6 text-center sm:text-left">
+    <a href="listas-material.html" class="text-xs font-semibold text-primary hover:opacity-80">← Listas por turma</a>
+    <div class="mt-4 text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">✦ Educação &amp; Escola</div>
+    <h1 class="text-serif mt-2 text-3xl sm:text-5xl font-medium leading-tight text-primary">Lista da família</h1>
+    <p class="mt-3 text-base leading-relaxed" style="color:var(--muted-ink)">
+      Tem mais de um filho na escola? Marque a turma de cada um e veja numa lista só tudo o que precisa comprar,
+      com os itens repetidos somados e o total estimado no menor preço.
+    </p>
+  </header>
+
+  <main class="mx-auto max-w-4xl px-6 pb-24">
+    <div id="estadoCarregando" class="py-16 text-center text-sm" style="color:var(--muted-ink)">Carregando listas…</div>
+    <div id="estadoErro" class="hidden py-16 text-center text-sm" style="color:var(--muted-ink)">Não conseguimos carregar as listas agora. Tente de novo em instantes.</div>
+
+    <section id="escolha" class="hidden rounded-2xl border p-6 shadow-soft" style="border-color:var(--border); background:var(--card)">
+      <h2 class="text-serif text-2xl font-bold text-primary">1. Turmas dos seus filhos</h2>
+      <p id="escolaAno" class="mt-1 text-xs" style="color:var(--muted-ink)"></p>
+      <div id="opcoes"></div>
+    </section>
+
+    <section id="resultado" class="hidden mt-6 rounded-2xl border p-6 shadow-soft" style="border-color:var(--border); background:var(--card)">
+      <div class="flex flex-wrap items-end justify-between gap-4 border-b pb-4" style="border-color:var(--border)">
+        <div class="min-w-[12rem] flex-1">
+          <h2 class="text-serif text-2xl font-bold text-primary">2. Material da família</h2>
+          <p id="turmasEscolhidas" class="mt-1 text-xs font-semibold" style="color:var(--primary-deep)"></p>
+          <div class="progresso mt-3"><span id="barra" style="width:0%"></span></div>
+          <p id="progressoTexto" class="mt-1.5 text-xs" style="color:var(--muted-ink)"></p>
+        </div>
+        <div id="acoes" class="flex flex-wrap gap-2">
+          <button type="button" id="btnCompartilhar" class="rounded-lg border px-3 py-2 text-xs font-bold text-primary transition hover:bg-[var(--cream-deep)]" style="border-color:var(--border)">🔗 Copiar link</button>
+          <button type="button" id="btnImprimir" class="rounded-lg border px-3 py-2 text-xs font-bold text-primary transition hover:bg-[var(--cream-deep)]" style="border-color:var(--border)">🖨 Imprimir</button>
+          <button type="button" id="btnLimpar" class="rounded-lg border px-3 py-2 text-xs font-bold transition hover:bg-[var(--cream-deep)]" style="border-color:var(--border); color:var(--muted-ink)">Desmarcar tudo</button>
+        </div>
+      </div>
+
+      <div class="total-box mt-4 rounded-xl p-4">
+        <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-primary">Falta comprar, no menor preço de hoje</p>
+        <p class="mt-1"><strong id="total" class="text-serif text-3xl text-primary"></strong></p>
+        <p id="totalNota" class="mt-1 text-[11px] leading-relaxed" style="color:var(--muted-ink)"></p>
+      </div>
+
+      <p class="mt-3 text-[11px]" style="color:var(--muted-ink)">Marque o que você já tem ou já comprou: sai do total. As marcações ficam salvas neste aparelho.</p>
+
+      <div id="grupos" class="mt-6 space-y-10"></div>
+    </section>
+
+    <section id="convite" class="hidden mt-6 rounded-2xl border p-6 text-center shadow-soft" style="border-color:var(--border); background:var(--card)">
+      <h2 class="text-serif text-2xl font-bold text-primary">Quer saber quando os itens baixarem?</h2>
+      <p class="mx-auto mt-2 max-w-lg text-sm leading-relaxed" style="color:var(--muted-ink)">
+        No grupo Educação &amp; Escola do Cura Domus avisamos as boas ofertas de material escolar e livros.
+      </p>
+      <a href="/cta.html?grupo=educacao" class="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-soft transition hover:opacity-90">Entrar no grupo</a>
+    </section>
+  </main>
+
+  <footer class="border-t" style="border-color:var(--border); background: color-mix(in srgb, var(--card) 40%, transparent)">
+    <div class="mx-auto flex max-w-4xl flex-col items-center gap-3 px-6 py-8 text-center">
+      <img src="images/curadomus_logo.png" alt="Cura Domus" class="h-10 opacity-80" />
+      <p class="text-xs" style="color:var(--muted-ink)">© 2026 Cura Domus · Construindo o legado das nossas famílias.</p>
+      <p class="text-xs" style="color:var(--muted-ink)">Não exibimos gráficos nem histórico de preços.</p><p class="text-xs" style="color:var(--muted-ink)">Como Associado da Amazon, ganhamos com compras qualificadas.</p><p class="text-xs" style="color:var(--muted-ink)">Os preços da Amazon não estão incluídos em rastreamento ou gráfico de preços.</p><p class="text-xs" style="color:var(--muted-ink)">Os preços e a disponibilidade dos produtos estão corretos na data/horário indicados e poderão sofrer alterações.</p>
+    </div>
+  </footer>
+</div>
+
+<script>
+// ---------- Utilitários ----------
+function el(id) { return document.getElementById(id); }
+
+function escapeHTML(v) {
+  return String(v == null ? "" : v)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+}
+
+function urlSegura(v) {
+  try {
+    const url = new URL(v || "", location.href);
+    return /^https?:$/.test(url.protocol) ? escapeHTML(url.href) : "#";
+  } catch (e) { return "#"; }
+}
+
+function preco(texto) {
+  const n = parseFloat(String(texto || "").replace(/\./g, "").replace(",", "."));
+  return Number.isFinite(n) ? n : null;
+}
+
+function reais(n) {
+  return n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+}
+
+// Mesmo card compacto de lista-material.html (o analytics.js lê o <article>/<h4>).
+function cardProduto(o) {
+  return `
+  <article class="produto-mini flex flex-col overflow-hidden rounded-xl transition hover:-translate-y-0.5">
+    <div class="relative flex h-36 items-center justify-center px-3 pb-3 pt-9" style="background:var(--cream-deep)">
+      <img src="${urlSegura(o.imagem)}" alt="${escapeHTML(o.titulo)}" loading="lazy" class="h-full w-full object-contain">
+    </div>
+    <div class="flex flex-1 flex-col gap-2 p-3">
+      <h4 class="text-xs font-semibold leading-snug">${escapeHTML(o.titulo)}</h4>
+      <div class="mt-auto">
+        ${o.precoOriginal ? `<span class="block text-[10px] line-through" style="color:var(--muted-ink)">R$ ${escapeHTML(o.precoOriginal)}</span>` : ""}
+        <strong class="text-serif text-xl text-primary">R$ ${escapeHTML(o.precoPromocao)}</strong>
+        ${window.CuraOfertaCard && CuraOfertaCard.quando(o.dataOferta) ? `<span class="block text-[10px]" style="color:var(--muted-ink)">${escapeHTML(CuraOfertaCard.quando(o.dataOferta))}</span>` : ""}
+      </div>
+      <a href="${urlSegura(o.linkAfiliado)}" target="_blank" rel="sponsored nofollow noopener noreferrer"
+        class="rounded-lg bg-primary px-2 py-1.5 text-center text-[11px] font-bold text-white transition hover:opacity-90">Ver produto ↗</a>
+    </div>
+  </article>`;
+}
+
+// ---------- Estado ----------
+// Turmas escolhidas: no link (?t=slug,slug) para a família reabrir ou mandar
+// para o cônjuge; sem ?t, as últimas escolhidas neste aparelho.
+// Marcações: por item da família (chave do item), separadas das listas por turma.
+const CHAVE_TURMAS = "cd-lista-familia-v1:turmas";
+const CHAVE_MARCADOS = "cd-lista-familia-v1:marcados";
+let listas = [];
+let escolhidas = [];
+let marcados = new Set();
+
+function ler(chave, padrao) {
+  try { return JSON.parse(localStorage.getItem(chave)) || padrao; } catch (e) { return padrao; }
+}
+function gravar(chave, valor) {
+  try { localStorage.setItem(chave, JSON.stringify(valor)); } catch (e) {}
+}
+
+function salvarTurmas() {
+  gravar(CHAVE_TURMAS, escolhidas);
+  const url = new URL(location.href);
+  if (escolhidas.length) url.searchParams.set("t", escolhidas.join(","));
+  else url.searchParams.delete("t");
+  history.replaceState(null, "", url);
+}
+
+// ---------- Junção das listas ----------
+// O mesmo item aparece com a mesma redação em várias listas (o promobot guarda
+// um item só e o liga a cada lista); a chave junta descrição, detalhe e autor.
+// Quantidades somam: dois filhos, duas tesouras.
+function chaveItem(i) {
+  return [i.descricao, i.detalhe, i.autor].map(x => String(x || "").trim().toLowerCase()).join("|");
+}
+
+// Ordem dos grupos: livros primeiro (os mais caros e os que acabam no estoque).
+const ORDEM_GRUPOS = ["Obras literárias", "Didáticos", "Uso pessoal", "Uso comum da turma"];
+
+function juntar(selecionadas) {
+  const mapa = new Map();
+  selecionadas.forEach(l => {
+    (l.itens || []).forEach(i => {
+      const k = chaveItem(i);
+      if (!mapa.has(k)) mapa.set(k, { ...i, chave: k, quantidade: 0, turmas: [] });
+      const m = mapa.get(k);
+      m.quantidade += i.quantidade || 1;
+      m.turmas.push(l.titulo);
+      // Fica a fileira de produtos mais completa entre as cópias.
+      if ((i.produtos || []).length > (m.produtos || []).length) m.produtos = i.produtos;
+    });
+  });
+  return [...mapa.values()];
+}
+
+// Kit, pacote ou caixa já traz várias unidades: conta uma vez, não quantidade × kit
+// (senão "3 rolos de crepom" vira 3 kits de 10).
+const PACOTE = /\b(kit|pacote|pct|caixa|cx|bloco|conjunto|jogo|c\/\s*\d+|com\s+\d+|\d+\s*(unidades|unid|un|rolos|folhas|fls|placas|pe[çc]as))\b/i;
+
+function custo(item) {
+  const precos = (item.produtos || []).map(p => preco(p.precoPromocao)).filter(n => n != null);
+  if (!precos.length) return null;
+  const menor = Math.min(...precos);
+  const barato = item.produtos.find(p => preco(p.precoPromocao) === menor);
+  const vezes = PACOTE.test(barato.titulo || "") ? 1 : (item.quantidade || 1);
+  return menor * vezes;
+}
+
+// ---------- Render ----------
+function separarTurma(titulo) {
+  const m = (titulo || "").match(/^(.*?)\s*\(([^)]+)\)\s*$/);
+  return m ? { serie: m[1].trim(), turma: m[2].trim() } : { serie: (titulo || "").trim(), turma: null };
+}
+
+function renderOpcoes() {
+  const segs = new Map();
+  listas.forEach(l => {
+    const s = l.segmento || "Turmas";
+    if (!segs.has(s)) segs.set(s, []);
+    segs.get(s).push(l);
+  });
+  const ordem = l => { const n = (l.titulo || "").match(/^(\d+)/); return n ? +n[1] : 0; };
+  el("opcoes").innerHTML = [...segs].map(([seg, ls]) => `
+    <p class="seg-titulo">${escapeHTML(seg)}</p>
+    <div class="flex flex-wrap gap-2">
+      ${ls.slice().sort((a, b) => ordem(a) - ordem(b)).map(l => `
+        <button type="button" class="turma-op ${escolhidas.includes(l.slug) ? "ativa" : ""}" data-slug="${escapeHTML(l.slug)}" aria-pressed="${escolhidas.includes(l.slug)}">
+          ${escapeHTML(l.titulo)}
+        </button>`).join("")}
+    </div>`).join("");
+}
+
+function renderResultado() {
+  const selecionadas = listas.filter(l => escolhidas.includes(l.slug));
+  el("resultado").classList.toggle("hidden", !selecionadas.length);
+  el("convite").classList.toggle("hidden", !selecionadas.length);
+  if (!selecionadas.length) return;
+
+  el("turmasEscolhidas").textContent = selecionadas.map(l => l.titulo).join(" · ");
+  const itens = juntar(selecionadas);
+
+  const grupos = new Map();
+  ORDEM_GRUPOS.forEach(g => grupos.set(g, []));
+  itens.forEach(i => {
+    const g = i.grupo || "Outros itens";
+    if (!grupos.has(g)) grupos.set(g, []);
+    grupos.get(g).push(i);
+  });
+
+  const variasTurmas = selecionadas.length > 1;
+  el("grupos").innerHTML = [...grupos].filter(([, is]) => is.length).map(([grupo, is]) => `
+    <section>
+      <h3 class="mb-3 text-[11px] font-bold uppercase tracking-[0.16em] text-primary">${escapeHTML(grupo)}</h3>
+      <ul class="divide-y text-sm" style="border-color:var(--border)">
+        ${is.map((item, n) => {
+          const produtos = item.produtos || [];
+          const id = "f-" + escapeHTML(grupo).replace(/\W+/g, "") + "-" + n;
+          const apoio = [item.detalhe, item.autor].filter(Boolean).map(escapeHTML).join(" · ");
+          return `
+          <li class="py-3" style="border-color:var(--border)">
+            <div class="flex items-start gap-3">
+              <input type="checkbox" class="item-check mt-1 accent-[var(--primary)] rounded cursor-pointer" id="${id}" data-chave="${escapeHTML(item.chave)}" ${marcados.has(item.chave) ? "checked" : ""}>
+              <label for="${id}" class="flex-1 cursor-pointer">
+                <span class="item-nome font-medium">${escapeHTML(item.descricao)}</span>
+                ${apoio ? `<span class="block text-xs" style="color:var(--muted-ink)">${apoio}</span>` : ""}
+                ${variasTurmas ? `<span class="turmas-do-item">${escapeHTML(item.turmas.join(", "))}</span>` : ""}
+              </label>
+              <span class="shrink-0 text-right text-xs font-semibold" style="color:var(--primary-deep)">${item.quantidade > 1 ? item.quantidade + " unidades" : ""}</span>
+            </div>
+            ${produtos.length > 2 ? `<p class="deslize">${produtos.length} opções · deslize →</p>` : ""}
+            ${produtos.length ? `<div class="item-produtos mt-3 sm:pl-7">${produtos.map(cardProduto).join("")}</div>` : ""}
+          </li>`;
+        }).join("")}
+      </ul>
+    </section>`).join("");
+
+  atualizarTotais(itens);
+  el("grupos").onchange = (e) => {
+    const cb = e.target.closest(".item-check");
+    if (!cb) return;
+    cb.checked ? marcados.add(cb.dataset.chave) : marcados.delete(cb.dataset.chave);
+    gravar(CHAVE_MARCADOS, [...marcados]);
+    atualizarTotais(itens);
+  };
+  el("btnLimpar").onclick = () => {
+    itens.forEach(i => marcados.delete(i.chave));
+    gravar(CHAVE_MARCADOS, [...marcados]);
+    el("grupos").querySelectorAll(".item-check").forEach(cb => { cb.checked = false; });
+    atualizarTotais(itens);
+  };
+}
+
+function atualizarTotais(itens) {
+  const faltam = itens.filter(i => !marcados.has(i.chave));
+  const feitos = itens.length - faltam.length;
+  el("barra").style.width = (itens.length ? Math.round(feitos / itens.length * 100) : 0) + "%";
+  el("progressoTexto").textContent = feitos === itens.length
+    ? "Tudo separado! ✓"
+    : `${feitos} de ${itens.length} itens separados`;
+
+  let soma = 0, semPreco = 0;
+  faltam.forEach(i => { const c = custo(i); c == null ? semPreco++ : soma += c; });
+  el("total").textContent = faltam.length ? "≈ " + reais(soma) : "Nada a comprar ✓";
+  el("totalNota").textContent = [
+    semPreco ? `${semPreco} ${semPreco === 1 ? "item ainda sem oferta" : "itens ainda sem oferta"} no site, fora da conta.` : "",
+    "Estimativa com a oferta mais barata de cada item; kits e pacotes contam uma vez. Os preços mudam ao longo do dia.",
+  ].filter(Boolean).join(" ");
+}
+
+// ---------- Eventos ----------
+el("opcoes").addEventListener("click", (e) => {
+  const b = e.target.closest(".turma-op");
+  if (!b) return;
+  const s = b.dataset.slug;
+  escolhidas = escolhidas.includes(s) ? escolhidas.filter(x => x !== s) : [...escolhidas, s];
+  b.classList.toggle("ativa");
+  b.setAttribute("aria-pressed", escolhidas.includes(s));
+  salvarTurmas();
+  renderResultado();
+});
+
+el("btnImprimir").addEventListener("click", () => window.print());
+
+el("btnCompartilhar").addEventListener("click", async () => {
+  const b = el("btnCompartilhar");
+  try {
+    if (navigator.share) await navigator.share({ title: "Lista da família — Cura Domus", url: location.href });
+    else { await navigator.clipboard.writeText(location.href); b.textContent = "✓ Link copiado"; }
+  } catch (e) { /* cancelado */ }
+});
+
+// ---------- Carregamento ----------
+fetch("listas-material.json")
+  .then(r => r.ok ? r.json() : Promise.reject())
+  .then(d => {
+    listas = CuraLeitura.listas(d.listas || []); // sem leitura de mais de 20 h
+    const validas = new Set(listas.map(l => l.slug));
+    const doLink = (new URLSearchParams(location.search).get("t") || "").split(",").filter(Boolean);
+    escolhidas = (doLink.length ? doLink : ler(CHAVE_TURMAS, [])).filter(s => validas.has(s));
+    marcados = new Set(ler(CHAVE_MARCADOS, []));
+
+    const escolas = [...new Set(listas.map(l => [l.escola, l.anoLetivo].filter(Boolean).join(" · ")))].filter(Boolean);
+    el("escolaAno").textContent = escolas.join(" / ");
+    renderOpcoes();
+    salvarTurmas();
+    renderResultado();
+    el("estadoCarregando").classList.add("hidden");
+    el("escolha").classList.remove("hidden");
+  })
+  .catch(() => {
+    el("estadoCarregando").classList.add("hidden");
+    el("estadoErro").classList.remove("hidden");
+  });
+</script>
+</body>
+</html>
