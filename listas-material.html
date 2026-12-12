@@ -93,6 +93,16 @@
   .turma:hover { border-color: var(--accent); background: var(--background); }
   .turma small { font-size: .7rem; font-weight: 600; color: var(--muted-ink); }
 
+  /* ===================== ESCOLHA DA ESCOLA ===================== */
+  .escolas { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .escola-op {
+    border: 1.5px solid var(--border); border-radius: 999px; background: var(--card);
+    padding: 8px 16px; font-size: .85rem; font-weight: 600; color: var(--primary);
+    transition: border-color .15s, background .15s, color .15s;
+  }
+  .escola-op:hover { border-color: var(--accent); }
+  .escola-op.ativa { background: var(--primary); border-color: var(--primary); color: #fff; }
+
   /* ===================== BUSCA ===================== */
   .hero-search {
     width: 100%; max-width: 34rem;
@@ -117,6 +127,7 @@
 </style>
 <script src="/assets/js/analytics.js"></script>
 <script src="/assets/js/trava-leitura.js"></script>
+<script src="/assets/js/escolas.js"></script>
 </head>
 <body>
 <div class="min-h-screen">
@@ -145,7 +156,8 @@
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
         </button>
       </form>
-      <a href="lista-familia.html" class="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-soft transition hover:opacity-90">Mais de um filho? Monte a lista da família →</a>
+      <div id="escolas" class="escolas mt-6 hidden" role="group" aria-label="Escolher escola"></div>
+      <a id="linkFamilia" href="lista-familia.html" class="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-soft transition hover:opacity-90">Mais de um filho? Monte a lista da família →</a>
     </div>
   </header>
 
@@ -170,6 +182,11 @@
 
 <script>
 let listas = [];
+// Escola escolhida (slug) ou "" para todas: vem do link (?escola=monte-real),
+// senão da última escolha neste aparelho. Só aparece com mais de uma escola.
+const CHAVE_ESCOLA = "cd-listas-escola-v1";
+let escolaAtual = "";
+const $escolas = document.getElementById("escolas");
 const $lista = document.getElementById("lista");
 const $busca = document.getElementById("busca");
 const $atual = document.getElementById("atualizacao");
@@ -254,19 +271,21 @@ function linhaSerie(s) {
 }
 
 function casaBusca(l, q) {
-  return !q || [l.titulo, l.escola, l.segmento].some(t => (t || "").toLowerCase().includes(q));
+  return !q || [l.titulo, l.escola, CuraEscolas.nome(l.escola), l.segmento].some(t => (t || "").toLowerCase().includes(q));
 }
 
 function render() {
   const q = $busca.value.trim().toLowerCase();
-  const base = listas.filter(l => casaBusca(l, q));
+  // A busca procura em todas as escolas; sem busca, só na escola escolhida.
+  const base = listas.filter(l => casaBusca(l, q) && (q || !escolaAtual || CuraEscolas.slug(l.escola) === escolaAtual));
+  renderEscolas();
   if (!base.length) {
     $lista.innerHTML = `<div class="rounded-2xl border border-dashed p-10 text-center text-sm" style="border-color:var(--border); color:var(--muted-ink)">Nenhuma lista encontrada.</div>`;
     return;
   }
   $lista.innerHTML = agrupar(base).map(e => `
     <div class="escola-bloco animate-fade-up">
-      <h2 class="text-serif text-3xl font-semibold text-primary">${e.escola || "Listas"}</h2>
+      <h2 class="text-serif text-3xl font-semibold text-primary">${CuraEscolas.nome(e.escola) || "Listas"}</h2>
       ${e.anoLetivo ? `<p class="mt-0.5 text-sm" style="color:var(--muted-ink)">Ano letivo ${e.anoLetivo}</p>` : ""}
       ${e.segmentos.map(sg => `
         ${sg.nome ? `<h3 class="segmento-titulo">${sg.nome}</h3>` : ""}
@@ -274,10 +293,44 @@ function render() {
     </div>`).join("");
 }
 
+// Botões de escola: só com mais de uma escola no JSON.
+function escolasDoJson() {
+  const vistas = new Map();
+  listas.forEach(l => { if (l.escola && !vistas.has(CuraEscolas.slug(l.escola))) vistas.set(CuraEscolas.slug(l.escola), l.escola); });
+  return [...vistas];
+}
+
+function renderEscolas() {
+  const escolas = escolasDoJson();
+  $escolas.classList.toggle("hidden", escolas.length < 2);
+  if (escolas.length < 2) return;
+  const op = (slug, rotulo) => `<button type="button" class="escola-op ${escolaAtual === slug ? "ativa" : ""}" data-escola="${slug}" aria-pressed="${escolaAtual === slug}">${rotulo}</button>`;
+  $escolas.innerHTML = escolas.map(([slug, escola]) => op(slug, CuraEscolas.nome(escola))).join("") + op("", "Todas as escolas");
+  document.getElementById("linkFamilia").href = "lista-familia.html" + (escolaAtual ? "?escola=" + escolaAtual : "");
+}
+
+function escolherEscola(slug) {
+  escolaAtual = slug;
+  try { localStorage.setItem(CHAVE_ESCOLA, slug); } catch (e) {}
+  const url = new URL(location.href);
+  if (slug) url.searchParams.set("escola", slug); else url.searchParams.delete("escola");
+  history.replaceState(null, "", url);
+  render();
+}
+
+$escolas.addEventListener("click", (e) => {
+  const b = e.target.closest(".escola-op");
+  if (b) escolherEscola(b.dataset.escola);
+});
+
 fetch("listas-material.json").then(r => r.ok ? r.json() : Promise.reject())
   .then(d => {
     listas = CuraLeitura.listas(d.listas); // sem leitura de mais de 20 h
     if (d.ultimaAtualizacao) $atual.textContent = "Atualizado em: " + d.ultimaAtualizacao;
+    const validas = new Set(escolasDoJson().map(([slug]) => slug));
+    const doLink = new URLSearchParams(location.search).get("escola") || "";
+    let salva = ""; try { salva = localStorage.getItem(CHAVE_ESCOLA) || ""; } catch (e) {}
+    escolaAtual = validas.has(doLink) ? doLink : (validas.has(salva) ? salva : "");
     render();
   })
   .catch(() => {

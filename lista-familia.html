@@ -82,6 +82,10 @@
     cursor: pointer; user-select: none; transition: border-color .15s, background .15s; }
   .turma-op:hover { border-color: var(--accent); }
   .turma-op.ativa { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .escola-op { border: 1.5px solid var(--border); border-radius: 999px; background: var(--card);
+    padding: 7px 14px; font-size: .82rem; font-weight: 600; color: var(--primary); transition: border-color .15s, background .15s; }
+  .escola-op:hover { border-color: var(--accent); }
+  .escola-op.ativa { background: var(--primary); border-color: var(--primary); color: #fff; }
   .seg-titulo { font-size: .68rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--muted-ink); margin: 18px 0 8px; }
   .turmas-do-item { display: inline-block; margin-top: 3px; font-size: 10.5px; font-weight: 600; color: var(--primary); }
 
@@ -93,6 +97,7 @@
 </style>
 <script src="/assets/js/analytics.js"></script>
 <script src="/assets/js/trava-leitura.js"></script>
+<script src="/assets/js/escolas.js"></script>
 </head>
 <body>
 <div class="min-h-screen">
@@ -118,6 +123,7 @@
     <section id="escolha" class="hidden rounded-2xl border p-6 shadow-soft" style="border-color:var(--border); background:var(--card)">
       <h2 class="text-serif text-2xl font-bold text-primary">1. Turmas dos seus filhos</h2>
       <p id="escolaAno" class="mt-1 text-xs" style="color:var(--muted-ink)"></p>
+      <div id="escolasFam" class="mt-4 flex flex-wrap gap-2 hidden" role="group" aria-label="Escolher escola"></div>
       <div id="opcoes"></div>
     </section>
 
@@ -205,6 +211,9 @@ const CHAVE_TURMAS = "cd-lista-familia-v1:turmas";
 const CHAVE_MARCADOS = "cd-lista-familia-v1:marcados";
 let listas = [];
 let escolhidas = [];
+// Escola cujas turmas aparecem para marcar (slug). Turmas de outra escola já
+// marcadas continuam na lista da família (filhos em escolas diferentes).
+let escolaAtual = "";
 let marcados = new Set();
 
 function ler(chave, padrao) {
@@ -241,7 +250,7 @@ function juntar(selecionadas) {
       if (!mapa.has(k)) mapa.set(k, { ...i, chave: k, quantidade: 0, turmas: [] });
       const m = mapa.get(k);
       m.quantidade += i.quantidade || 1;
-      m.turmas.push(l.titulo);
+      m.turmas.push(rotuloTurma(l, selecionadas));
       // Fica a fileira de produtos mais completa entre as cópias.
       if ((i.produtos || []).length > (m.produtos || []).length) m.produtos = i.produtos;
     });
@@ -255,14 +264,37 @@ function separarTurma(titulo) {
   return m ? { serie: m[1].trim(), turma: m[2].trim() } : { serie: (titulo || "").trim(), turma: null };
 }
 
+function escolasDoJson() {
+  const vistas = new Map();
+  listas.forEach(l => { if (l.escola && !vistas.has(CuraEscolas.slug(l.escola))) vistas.set(CuraEscolas.slug(l.escola), l.escola); });
+  return [...vistas];
+}
+
+// "Infantil III" ou, com turmas de mais de uma escola, "Infantil III – Colégio Monte Real".
+function rotuloTurma(l, selecionadas) {
+  const escolas = new Set(selecionadas.map(x => CuraEscolas.slug(x.escola)));
+  return escolas.size > 1 && l.escola ? `${l.titulo} – ${CuraEscolas.nome(l.escola)}` : l.titulo;
+}
+
+function renderEscolas() {
+  const escolas = escolasDoJson();
+  el("escolasFam").classList.toggle("hidden", escolas.length < 2);
+  el("escolasFam").innerHTML = escolas.map(([slug, escola]) =>
+    `<button type="button" class="escola-op ${slug === escolaAtual ? "ativa" : ""}" data-escola="${escapeHTML(slug)}" aria-pressed="${slug === escolaAtual}">${escapeHTML(CuraEscolas.nome(escola))}</button>`).join("");
+  const daEscola = listas.find(l => CuraEscolas.slug(l.escola) === escolaAtual) || listas[0];
+  el("escolaAno").textContent = daEscola
+    ? [CuraEscolas.nome(daEscola.escola), daEscola.anoLetivo].filter(Boolean).join(" · ") : "";
+}
+
 function renderOpcoes() {
+  renderEscolas();
   const segs = new Map();
-  listas.forEach(l => {
+  listas.filter(l => !escolaAtual || CuraEscolas.slug(l.escola) === escolaAtual).forEach(l => {
     const s = l.segmento || "Turmas";
     if (!segs.has(s)) segs.set(s, []);
     segs.get(s).push(l);
   });
-  const ordem = l => { const n = (l.titulo || "").match(/^(\d+)/); return n ? +n[1] : 0; };
+  const ordem = l => CuraEscolas.ordem(l.titulo);
   el("opcoes").innerHTML = [...segs].map(([seg, ls]) => `
     <p class="seg-titulo">${escapeHTML(seg)}</p>
     <div class="flex flex-wrap gap-2">
@@ -279,7 +311,7 @@ function renderResultado() {
   el("convite").classList.toggle("hidden", !selecionadas.length);
   if (!selecionadas.length) return;
 
-  el("turmasEscolhidas").textContent = selecionadas.map(l => l.titulo).join(" · ");
+  el("turmasEscolhidas").textContent = selecionadas.map(l => rotuloTurma(l, selecionadas)).join(" · ");
   const itens = juntar(selecionadas);
 
   const grupos = new Map();
@@ -354,6 +386,16 @@ el("opcoes").addEventListener("click", (e) => {
   renderResultado();
 });
 
+el("escolasFam").addEventListener("click", (e) => {
+  const b = e.target.closest(".escola-op");
+  if (!b) return;
+  escolaAtual = b.dataset.escola;
+  const url = new URL(location.href);
+  url.searchParams.set("escola", escolaAtual);
+  history.replaceState(null, "", url);
+  renderOpcoes();
+});
+
 el("btnImprimir").addEventListener("click", () => window.print());
 
 el("btnCompartilhar").addEventListener("click", async () => {
@@ -374,8 +416,12 @@ fetch("listas-material.json")
     escolhidas = (doLink.length ? doLink : ler(CHAVE_TURMAS, [])).filter(s => validas.has(s));
     marcados = new Set(ler(CHAVE_MARCADOS, []));
 
-    const escolas = [...new Set(listas.map(l => [l.escola, l.anoLetivo].filter(Boolean).join(" · ")))].filter(Boolean);
-    el("escolaAno").textContent = escolas.join(" / ");
+    // Escola mostrada: a do link (?escola=), senão a da 1ª turma marcada, senão a primeira do JSON.
+    const slugs = escolasDoJson().map(([slug]) => slug);
+    const doLinkEscola = new URLSearchParams(location.search).get("escola") || "";
+    const daTurma = listas.find(l => l.slug === escolhidas[0]);
+    escolaAtual = slugs.includes(doLinkEscola) ? doLinkEscola
+      : (daTurma && daTurma.escola ? CuraEscolas.slug(daTurma.escola) : (slugs[0] || ""));
     renderOpcoes();
     salvarTurmas();
     renderResultado();

@@ -85,6 +85,7 @@
 </style>
 <script src="/assets/js/analytics.js"></script>
 <script src="/assets/js/trava-leitura.js"></script>
+<script src="/assets/js/escolas.js"></script>
 </head>
 <body>
 <div class="min-h-screen">
@@ -107,7 +108,7 @@
 
   <div id="conteudo" class="hidden">
     <header class="mx-auto max-w-4xl px-6 pt-10 pb-8 text-center sm:text-left">
-      <a href="listas-material.html" class="text-xs font-semibold text-primary hover:opacity-80">← Todas as listas</a>
+      <a id="linkVoltar" href="listas-material.html" class="text-xs font-semibold text-primary hover:opacity-80">← Todas as listas</a>
       <div id="eyebrow" class="mt-4 flex items-center justify-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-primary sm:justify-start"></div>
       <h1 id="titulo" class="text-serif mt-2 text-3xl sm:text-5xl font-medium leading-tight text-primary"></h1>
       <p id="escola" class="hidden mt-2 text-sm font-semibold" style="color:var(--primary-deep)"></p>
@@ -244,18 +245,21 @@ function atualizarProgresso(itens) {
 function renderLista(lista) {
   const itens = lista.itens || [];
   const comProduto = itens.filter(i => (i.produtos || []).length).length;
-  const resumo = `Lista de material de ${lista.titulo}${lista.escola ? " · " + lista.escola : ""}. `
+  const escola = CuraEscolas.nome(lista.escola);
+  const resumo = `Lista de material de ${lista.titulo}${escola ? " · " + escola : ""}. `
     + `${comProduto} de ${itens.length} itens com produto selecionado pela Cura Domus.`;
 
-  document.title = lista.titulo + " — Lista de Material — Cura Domus";
+  document.title = lista.titulo + (escola ? " · " + escola : "") + " — Lista de Material — Cura Domus";
   el("pageDescription").setAttribute("content", resumo);
   el("eyebrow").textContent = "✦ " + (lista.segmento || "Material escolar");
   el("titulo").textContent = lista.titulo;
 
   el("linkFamilia").href = "lista-familia.html?t=" + encodeURIComponent(lista.slug);
+  // Volta para as listas da mesma escola (quando há mais de uma no site).
+  if (lista.escola) el("linkVoltar").href = "listas-material.html?escola=" + CuraEscolas.slug(lista.escola);
 
   if (lista.escola) {
-    el("escola").textContent = lista.escola;
+    el("escola").textContent = escola;
     el("escola").classList.remove("hidden");
   }
   el("descricao").textContent = resumo;
