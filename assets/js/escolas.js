@@ -7,6 +7,7 @@
 (function () {
   const NOMES = {
     "monte-real": "Colégio Monte Real",
+    "sancta-familia": "Schola Sancta Familia",
   };
 
   function slug(escola) {
